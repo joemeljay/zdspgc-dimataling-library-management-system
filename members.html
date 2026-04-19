@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZDSPGC - DIMATALING Library Management System - Members</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">📚 ZDSPGC - DIMATALING Library</div>
+        <ul class="nav-menu">
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="books.html">Books</a></li>
+            <li><a href="members.html" class="active">Members</a></li>
+            <li><a href="transactions.html">Transactions</a></li>
+            <li><a href="#" id="logoutBtn">Logout</a></li>
+        </ul>
+        <div class="user-info" id="userDisplay"></div>
+    </nav>
+    
+    <div class="main-content">
+        <div class="content-header">
+            <h1>Members Management</h1>
+            <button class="btn-primary" onclick="showAddMemberModal()">+ Add New Member</button>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" id="searchMember" placeholder="Search by name, email, or member ID...">
+        </div>
+        
+        <table class="data-table" id="membersTable">
+            <thead>
+                <tr>
+                    <th>Member ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Join Date</th>
+                    <th>Books Issued</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="membersBody">
+                <!-- Populated by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Add/Edit Member Modal -->
+    <div id="memberModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeMemberModal()">&times;</span>
+            <h2 id="memberModalTitle">Add New Member</h2>
+            <form id="memberForm">
+                <input type="hidden" id="memberId">
+                <div class="form-group">
+                    <label for="memberName">Full Name</label>
+                    <input type="text" id="memberName" required>
+                </div>
+                <div class="form-group">
+                    <label for="memberEmail">Email</label>
+                    <input type="email" id="memberEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="memberPhone">Phone</label>
+                    <input type="tel" id="memberPhone" required>
+                </div>
+                <div class="form-group">
+                    <label for="memberAddress">Address</label>
+                    <textarea id="memberAddress" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn-primary">Save Member</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- View Member Details Modal -->
+    <div id="memberDetailsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeDetailsModal()">&times;</span>
+            <h2>Member Details</h2>
+            <div id="memberDetails"></div>
+            <h3>Currently Issued Books</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Book Title</th>
+                        <th>Issue Date</th>
+                        <th>Due Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="memberBooksBody"></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script src="js/members.js"></script>
+</body>
+</html>

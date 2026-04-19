@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZDSPGC - DIMATALING Library Management System - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">📚 ZDSPGC - DIMATALING Library</div>
+        <ul class="nav-menu">
+            <li><a href="dashboard.html" class="active">Dashboard</a></li>
+            <li><a href="books.html">Books</a></li>
+            <li><a href="members.html">Members</a></li>
+            <li><a href="transactions.html">Transactions</a></li>
+            <li><a href="#" id="logoutBtn">Logout</a></li>
+        </ul>
+        <div class="user-info" id="userDisplay"></div>
+    </nav>
+    
+    <div class="main-content">
+        <h1>Library Dashboard</h1>
+        
+        <div class="stats-container">
+            <div class="stat-card">
+                <h3>Total Books</h3>
+                <p id="totalBooks">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Available Books</h3>
+                <p id="availableBooks">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total Members</h3>
+                <p id="totalMembers">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Books Issued</h3>
+                <p id="booksIssued">0</p>
+            </div>
+        </div>
+        
+        <div class="recent-activities">
+            <h2>Recent Activities</h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Book</th>
+                        <th>Action</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="recentActivitiesBody">
+                    <tr>
+                        <td colspan="4" class="no-data">No recent activities</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication
+        function checkAuth() {
+            const currentUser = sessionStorage.getItem('currentUser');
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return null;
+            }
+            return JSON.parse(currentUser);
+        }
+
+        // Update dashboard stats
+        function updateDashboardStats() {
+            const books = JSON.parse(localStorage.getItem('books')) || [];
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+            const transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+            
+            const totalBooks = books.reduce((sum, book) => sum + (book.quantity || 0), 0);
+            const availableBooks = books.reduce((sum, book) => sum + (book.available || 0), 0);
+            const booksIssued = transactions.filter(t => !t.returnDate).length;
+            
+            document.getElementById('totalBooks').textContent = totalBooks;
+            document.getElementById('availableBooks').textContent = availableBooks;
+            document.getElementById('totalMembers').textContent = members.length;
+            document.getElementById('booksIssued').textContent = booksIssued;
+        }
+
+        // Load recent activities
+        function loadRecentActivities() {
+            const transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+            const books = JSON.parse(localStorage.getItem('books')) || [];
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+            
+            const recentActivities = transactions
+                .sort((a, b) => new Date(b.issueDate || 0) - new Date(a.issueDate || 0))
+                .slice(0, 5);
+            
+            const tbody = document.getElementById('recentActivitiesBody');
+            tbody.innerHTML = '';
+            
+            if (recentActivities.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="no-data">No recent activities</td></tr>';
+                return;
+            }
+            
+            recentActivities.forEach(transaction => {
+                const book = books.find(b => b.id === transaction.bookId);
+                const member = members.find(m => m.id === transaction.memberId);
+                
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${member ? member.name : 'Unknown'}</td>
+                    <td>${book ? book.title : 'Unknown'}</td>
+                    <td>${transaction.returnDate ? 'Returned' : 'Issued'}</td>
+                    <td>${transaction.issueDate || 'N/A'}</td>
+                `;
+            });
+        }
+
+        // Page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const user = checkAuth();
+            if (user) {
+                document.getElementById('userDisplay').textContent = `Welcome, ${user.name}`;
+                updateDashboardStats();
+                loadRecentActivities();
+            }
+            
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                sessionStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+            });
+        });
+    </script>
+</body>
+</html>

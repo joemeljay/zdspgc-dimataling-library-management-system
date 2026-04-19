@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZDSPGC - DIMATALING Library Management System - Login</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>📚 ZDSPGC - DIMATALING Library</h1>
+            <p>Please login or register to access the library portal</p>
+        </div>
+        
+        <div class="auth-tabs">
+            <button id="loginTab" class="tab-btn active">Login</button>
+            <button id="registerTab" class="tab-btn">Register</button>
+        </div>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required 
+                       placeholder="Enter your username" value="admin">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required 
+                       placeholder="Enter your password" value="admin123">
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn-login" id="loginBtn">Login</button>
+            </div>
+        </form>
+        
+        <form id="registerForm" style="display: none;">
+            <div class="form-group">
+                <label for="regUsername">Username</label>
+                <input type="text" id="regUsername" name="username" required 
+                       placeholder="Choose a username">
+            </div>
+            
+            <div class="form-group">
+                <label for="regPassword">Password</label>
+                <input type="password" id="regPassword" name="password" required 
+                       placeholder="Choose a password">
+            </div>
+            
+            <div class="form-group">
+                <label for="regName">Full Name</label>
+                <input type="text" id="regName" name="name" required 
+                       placeholder="Enter your full name">
+            </div>
+            
+            <div class="form-group">
+                <label for="regEmail">Email</label>
+                <input type="email" id="regEmail" name="email" required 
+                       placeholder="Enter your email">
+            </div>
+            
+            <div class="form-group">
+                <label for="regPhone">Phone</label>
+                <input type="tel" id="regPhone" name="phone" required 
+                       placeholder="Enter your phone number">
+            </div>
+            
+            <div class="form-group">
+                <label for="regAddress">Address</label>
+                <textarea id="regAddress" name="address" required 
+                          placeholder="Enter your address"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn-login" id="registerBtn">Register</button>
+            </div>
+        </form>
+        
+        <div id="errorMessage" class="error-message"></div>
+        <div id="successMessage" class="success-message"></div>
+    </div>
+
+    <script>
+        // Initialize users from localStorage or defaults
+        function getUsers() {
+            let users = localStorage.getItem('users');
+            if (!users) {
+                const defaultUsers = [
+                    { username: 'admin', password: 'admin123', role: 'admin', name: 'Admin User' },
+                    { username: 'user', password: 'user123', role: 'librarian', name: 'John Doe' },
+                    { username: 'librarian', password: 'lib123', role: 'librarian', name: 'Jane Smith' }
+                ];
+                localStorage.setItem('users', JSON.stringify(defaultUsers));
+                users = JSON.stringify(defaultUsers);
+            }
+            return JSON.parse(users);
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+
+        // Function to generate member ID
+        function generateMemberId() {
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+            const maxId = members.length > 0 ? Math.max(...members.map(m => parseInt(m.id.substring(1)))) : 0;
+            return 'M' + String(maxId + 1).padStart(3, '0');
+        }
+
+        // Function to add user as member
+        function addUserAsMember(user) {
+            const members = JSON.parse(localStorage.getItem('members')) || [];
+            const existingMember = members.find(m => m.email === user.email);
+            if (!existingMember) {
+                const newMember = {
+                    id: generateMemberId(),
+                    name: user.name,
+                    email: user.email,
+                    phone: user.phone || '',
+                    address: user.address || '',
+                    joinDate: new Date().toISOString().split('T')[0],
+                    booksIssued: 0,
+                    status: 'active'
+                };
+                members.push(newMember);
+                localStorage.setItem('members', JSON.stringify(members));
+            }
+        }
+
+        // Initialize library data
+        function initializeLibraryData() {
+            // Initialize books if not exists
+            if (!localStorage.getItem('books')) {
+                const sampleBooks = [
+                    { id: '1', isbn: '978-0132350884', title: 'Clean Code', author: 'Robert C. Martin', category: 'technology', quantity: 5, available: 5 },
+                    { id: '2', isbn: '978-0201633610', title: 'Design Patterns', author: 'Erich Gamma', category: 'technology', quantity: 3, available: 3 },
+                    { id: '3', isbn: '978-0321125217', title: 'Domain-Driven Design', author: 'Eric Evans', category: 'technology', quantity: 2, available: 2 },
+                    { id: '4', isbn: '978-0451524935', title: '1984', author: 'George Orwell', category: 'fiction', quantity: 4, available: 4 },
+                    { id: '5', isbn: '978-0061120084', title: 'To Kill a Mockingbird', author: 'Harper Lee', category: 'fiction', quantity: 3, available: 3 }
+                ];
+                localStorage.setItem('books', JSON.stringify(sampleBooks));
+            }
+            
+            // Initialize members if not exists
+            if (!localStorage.getItem('members')) {
+                const sampleMembers = [
+                    { id: 'M001', name: 'Alice Smith', email: 'alice@email.com', phone: '123-456-7890', address: '123 Main St', joinDate: '2024-01-15', booksIssued: 0, status: 'active' },
+                    { id: 'M002', name: 'Bob Johnson', email: 'bob@email.com', phone: '234-567-8901', address: '456 Oak Ave', joinDate: '2024-02-01', booksIssued: 0, status: 'active' },
+                    { id: 'M003', name: 'Carol Williams', email: 'carol@email.com', phone: '345-678-9012', address: '789 Pine Rd', joinDate: '2024-02-15', booksIssued: 0, status: 'active' }
+                ];
+                localStorage.setItem('members', JSON.stringify(sampleMembers));
+            }
+            
+            // Initialize transactions if not exists
+            if (!localStorage.getItem('transactions')) {
+                localStorage.setItem('transactions', JSON.stringify([]));
+            }
+        }
+
+        // Handle login
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            const loginBtn = document.getElementById('loginBtn');
+            
+            // Hide previous messages
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            
+            // Disable button to prevent double submission
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Logging in...';
+            
+            // Simulate network delay
+            setTimeout(() => {
+                // Find user
+                const users = getUsers();
+                const user = users.find(u => u.username === username && u.password === password);
+                
+                if (user) {
+                    // Store user session
+                    sessionStorage.setItem('currentUser', JSON.stringify({
+                        username: user.username,
+                        name: user.name,
+                        role: user.role
+                    }));
+                    
+                    // Initialize library data
+                    initializeLibraryData();
+                    
+                    // Add user as member if not already
+                    addUserAsMember(user);
+                    
+                    // Show success message
+                    successDiv.textContent = 'Login successful! Redirecting...';
+                    successDiv.style.display = 'block';
+                    
+                    // Redirect to dashboard
+                    window.location.href = 'dashboard.html';
+                } else {
+                    // Show error message
+                    errorDiv.textContent = 'Invalid username or password. Please try again.';
+                    errorDiv.style.display = 'block';
+                    
+                    // Re-enable button
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Login';
+                }
+            }, 500);
+        });
+
+        // Handle tab switching
+        document.getElementById('loginTab').addEventListener('click', function() {
+            document.getElementById('loginTab').classList.add('active');
+            document.getElementById('registerTab').classList.remove('active');
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        });
+
+        document.getElementById('registerTab').addEventListener('click', function() {
+            document.getElementById('registerTab').classList.add('active');
+            document.getElementById('loginTab').classList.remove('active');
+            document.getElementById('registerForm').style.display = 'block';
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        });
+
+        // Handle registration
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const address = document.getElementById('regAddress').value.trim();
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            const registerBtn = document.getElementById('registerBtn');
+            
+            // Hide previous messages
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            
+            // Validate
+            if (!username || !password || !name || !email) {
+                errorDiv.textContent = 'All fields are required.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+            
+            const users = getUsers();
+            if (users.find(u => u.username === username)) {
+                errorDiv.textContent = 'Username already exists.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+            
+            // Disable button
+            registerBtn.disabled = true;
+            registerBtn.textContent = 'Registering...';
+            
+            setTimeout(() => {
+                // Add new user
+                const newUser = {
+                    username: username,
+                    password: password,
+                    role: 'member', // Regular members
+                    name: name,
+                    email: email,
+                    phone: phone,
+                    address: address
+                };
+                users.push(newUser);
+                saveUsers(users);
+                
+                // Initialize library data
+                initializeLibraryData();
+                
+                // Add as member
+                addUserAsMember(newUser);
+                
+                // Show success
+                successDiv.textContent = 'Registration successful! You can now login.';
+                successDiv.style.display = 'block';
+                
+                // Switch to login tab
+                document.getElementById('loginTab').click();
+                
+                // Re-enable button
+                registerBtn.disabled = false;
+                registerBtn.textContent = 'Register';
+            }, 500);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZDSPGC - DIMATALING Library Management System - Transactions</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">📚 ZDSPGC - DIMATALING Library</div>
+        <ul class="nav-menu">
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="books.html">Books</a></li>
+            <li><a href="members.html">Members</a></li>
+            <li><a href="transactions.html" class="active">Transactions</a></li>
+            <li><a href="#" id="logoutBtn">Logout</a></li>
+        </ul>
+        <div class="user-info" id="userDisplay"></div>
+    </nav>
+    
+    <div class="main-content">
+        <div class="content-header">
+            <h1>Book Transactions</h1>
+            <div class="transaction-buttons">
+                <button class="btn-success" onclick="showIssueModal()">📖 Issue Book</button>
+                <button class="btn-warning" onclick="showReturnModal()">↩️ Return Book</button>
+            </div>
+        </div>
+        
+        <div class="transaction-filters">
+            <select id="transactionType">
+                <option value="all">All Transactions</option>
+                <option value="issue">Issued Only</option>
+                <option value="return">Returned Only</option>
+            </select>
+            <input type="date" id="transactionDate">
+        </div>
+        
+        <table class="data-table" id="transactionsTable">
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Member</th>
+                    <th>Book</th>
+                    <th>Type</th>
+                    <th>Issue Date</th>
+                    <th>Due Date</th>
+                    <th>Return Date</th>
+                    <th>Status</th>
+                    <th>Piso</th>
+                </tr>
+            </thead>
+            <tbody id="transactionsBody">
+                <!-- Populated by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Issue Book Modal -->
+    <div id="issueModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeIssueModal()">&times;</span>
+            <h2>Issue Book</h2>
+            <form id="issueForm">
+                <div class="form-group">
+                    <label for="issueMember">Select Member</label>
+                    <select id="issueMember" required>
+                        <option value="">Choose a member...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="issueBook">Select Book</label>
+                    <select id="issueBook" required>
+                        <option value="">Choose a book...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="issueDate">Issue Date</label>
+                    <input type="date" id="issueDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="dueDate">Due Date</label>
+                    <input type="date" id="dueDate" required>
+                </div>
+                <button type="submit" class="btn-success">Issue Book</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Return Book Modal -->
+    <div id="returnModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeReturnModal()">&times;</span>
+            <h2>Return Book</h2>
+            <form id="returnForm">
+                <div class="form-group">
+                    <label for="returnTransaction">Select Issued Book</label>
+                    <select id="returnTransaction" required>
+                        <option value="">Choose an issued book...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="returnDate">Return Date</label>
+                    <input type="date" id="returnDate" required>
+                </div>
+                <div id="fineAmount" class="piso-display"></div>
+                <button type="submit" class="btn-warning">Return Book</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script src="js/transactions.js"></script>
+</body>
+</html>

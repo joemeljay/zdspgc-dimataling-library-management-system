@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZDSPGC - DIMATALING Library Management System - Books</title>
+    <link rel="stylesheet" href="styles.css">            
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">📚 ZDSPGC - DIMATALING Library</div>
+        <ul class="nav-menu">
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="books.html" class="active">Books</a></li>
+            <li><a href="members.html">Members</a></li>
+            <li><a href="transactions.html">Transactions</a></li>
+            <li><a href="#" id="logoutBtn">Logout</a></li>
+        </ul>
+        <div class="user-info" id="userDisplay"></div>
+    </nav>
+    
+    <div class="main-content">
+        <div class="content-header">
+            <h1>Books Management</h1>
+            <button class="btn-primary" onclick="showAddBookModal()">+ Add New Book</button>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" id="searchBook" placeholder="Search by title, author, or ISBN...">
+            <select id="categoryFilter">
+                <option value="all">All Categories</option>
+                <option value="fiction">Fiction</option>
+                <option value="non-fiction">Non-Fiction</option>
+                <option value="science">Science</option>
+                <option value="technology">Technology</option>
+                <option value="fantasy">Fantasy</option>
+                <option value="biography">Biography</option>
+                <option value="history">History</option>
+                <option value="philosophy">Philosophy</option>
+                <option value="business">Business</option>
+                <option value="self-help">Self-Help</option>
+            </select>
+        </div>
+        
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ISBN</th>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Available</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="booksBody">
+                <tr>
+                    <td colspan="7" class="no-data">Loading books...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Add/Edit Book Modal -->
+    <div id="bookModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeBookModal()">&times;</span>
+            <h2 id="modalTitle">Add New Book</h2>
+            <form id="bookForm" onsubmit="saveBook(event)">
+                <input type="hidden" id="bookId">
+                <div class="form-group">
+                    <label for="isbn">ISBN</label>
+                    <input type="text" id="isbn" required>
+                </div>
+                <div class="form-group">
+                    <label for="title">Title</label>
+                    <input type="text" id="title" required>
+                </div>
+                <div class="form-group">
+                    <label for="author">Author</label>
+                    <input type="text" id="author" required>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" required>
+                        <option value="fiction">Fiction</option>
+                        <option value="non-fiction">Non-Fiction</option>
+                        <option value="science">Science</option>
+                        <option value="technology">Technology</option>
+                        <option value="fantasy">Fantasy</option>
+                        <option value="biography">Biography</option>
+                        <option value="history">History</option>
+                        <option value="philosophy">Philosophy</option>
+                        <option value="business">Business</option>
+                        <option value="self-help">Self-Help</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="quantity">Quantity</label>
+                    <input type="number" id="quantity" min="1" value="1" required>
+                </div>
+                <button type="submit" class="btn-primary">Save Book</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication
+        function checkAuth() {
+            const currentUser = sessionStorage.getItem('currentUser');
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return null;
+            }
+            return JSON.parse(currentUser);
+        }
+
+        let currentBookId = null;
+        let currentUserRole = null;
+
+        // Load books
+        function loadBooks() {
+            const books = JSON.parse(localStorage.getItem('books')) || [];
+            const searchTerm = document.getElementById('searchBook')?.value.toLowerCase() || '';
+            const categoryFilter = document.getElementById('categoryFilter')?.value || 'all';
+            
+            const filteredBooks = books.filter(book => {
+                const matchesSearch = book.title.toLowerCase().includes(searchTerm) ||
+                                     book.author.toLowerCase().includes(searchTerm) ||
+                                     book.isbn.includes(searchTerm);
+                const matchesCategory = categoryFilter === 'all' || book.category === categoryFilter;
+                return matchesSearch && matchesCategory;
+            });
+            
+            const tbody = document.getElementById('booksBody');
+            tbody.innerHTML = '';
+            
+            if (filteredBooks.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="no-data">No books found</td></tr>';
+                return;
+            }
+            
+            filteredBooks.forEach(book => {
+                const row = tbody.insertRow();
+                let actionButtons = '';
+                if (currentUserRole === 'admin') {
+                    actionButtons = `
+                        <button class="btn-primary" onclick="editBook('${book.id}')" style="padding:5px 10px;">Edit</button>
+                        <button class="btn-danger" onclick="deleteBook('${book.id}')">Delete</button>
+                    `;
+                }
+                row.innerHTML = `
+                    <td>${book.isbn}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td>${book.category}</td>
+                    <td>${book.quantity}</td>
+                    <td>${book.available}</td>
+                    <td>${actionButtons}</td>
+                `;
+            });
+        }
+
+        // Show add modal
+        function showAddBookModal() {
+            currentBookId = null;
+            document.getElementById('modalTitle').textContent = 'Add New Book';
+            document.getElementById('bookForm').reset();
+            document.getElementById('bookId').value = '';
+            document.getElementById('bookModal').style.display = 'block';
+        }
+
+        // Edit book
+        function editBook(id) {
+            const books = JSON.parse(localStorage.getItem('books')) || [];
+            const book = books.find(b => b.id === id);
+            
+            if (book) {
+                currentBookId = id;
+                document.getElementById('modalTitle').textContent = 'Edit Book';
+                document.getElementById('bookId').value = book.id;
+                document.getElementById('isbn').value = book.isbn;
+                document.getElementById('title').value = book.title;
+                document.getElementById('author').value = book.author;
+                document.getElementById('category').value = book.category;
+                document.getElementById('quantity').value = book.quantity;
+                document.getElementById('bookModal').style.display = 'block';
+            }
+        }
+
+        // Close modal
+        function closeBookModal() {
+            document.getElementById('bookModal').style.display = 'none';
+        }
+
+        // Save book
+        function saveBook(e) {
+            e.preventDefault();
+            
+            const books = JSON.parse(localStorage.getItem('books')) || [];
+            
+            const bookData = {
+                id: currentBookId || Date.now().toString(),
+                isbn: document.getElementById('isbn').value,
+                title: document.getElementById('title').value,
+                author: document.getElementById('author').value,
+                category: document.getElementById('category').value,
+                quantity: parseInt(document.getElementById('quantity').value),
+                available: parseInt(document.getElementById('quantity').value)
+            };
+            
+            if (currentBookId) {
+                // Update existing book
+                const index = books.findIndex(b => b.id === currentBookId);
+                if (index !== -1) {
+                    // Preserve available count
+                    bookData.available = books[index].available;
+                    books[index] = bookData;
+                }
+            } else {
+                // Add new book
+                books.push(bookData);
+            }
+            
+            localStorage.setItem('books', JSON.stringify(books));
+            closeBookModal();
+            loadBooks();
+        }
+
+        // Delete book
+        function deleteBook(id) {
+            if (confirm('Are you sure you want to delete this book?')) {
+                const books = JSON.parse(localStorage.getItem('books')) || [];
+                const filteredBooks = books.filter(b => b.id !== id);
+                localStorage.setItem('books', JSON.stringify(filteredBooks));
+                loadBooks();
+            }
+        }
+
+        // Initialize library with more books
+        function initializeMoreBooks() {
+            const existingBooks = JSON.parse(localStorage.getItem('books')) || [];
+            
+            // Only initialize if there are no books or if we want to add more
+            if (existingBooks.length < 20) {
+                const additionalBooks = [
+                    // Fiction Books
+                    { id: '6', isbn: '978-0743273565', title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', category: 'fiction', quantity: 4, available: 4 },
+                    { id: '7', isbn: '978-0060850524', title: 'Brave New World', author: 'Aldous Huxley', category: 'fiction', quantity: 3, available: 3 },
+                    { id: '8', isbn: '978-0141439518', title: 'Pride and Prejudice', author: 'Jane Austen', category: 'fiction', quantity: 5, available: 5 },
+                    { id: '9', isbn: '978-1503280786', title: 'Moby Dick', author: 'Herman Melville', category: 'fiction', quantity: 2, available: 2 },
+                    { id: '10', isbn: '978-0618260300', title: 'The Hobbit', author: 'J.R.R. Tolkien', category: 'fantasy', quantity: 6, available: 6 },
+                    
+                    // Fantasy Books
+                    { id: '11', isbn: '978-0547928227', title: 'The Fellowship of the Ring', author: 'J.R.R. Tolkien', category: 'fantasy', quantity: 4, available: 4 },
+                    { id: '12', isbn: '978-0439358071', title: "Harry Potter and the Sorcerer's Stone", author: 'J.K. Rowling', category: 'fantasy', quantity: 8, available: 8 },
+                    { id: '13', isbn: '978-0553381689', title: 'A Game of Thrones', author: 'George R.R. Martin', category: 'fantasy', quantity: 5, available: 5 },
+                    
+                    // Science Books
+                    { id: '14', isbn: '978-0465026562', title: 'A Brief History of Time', author: 'Stephen Hawking', category: 'science', quantity: 3, available: 3 },
+                    { id: '15', isbn: '978-0307474274', title: 'The Selfish Gene', author: 'Richard Dawkins', category: 'science', quantity: 4, available: 4 },
+                    { id: '16', isbn: '978-0143126399', title: 'Sapiens', author: 'Yuval Noah Harari', category: 'science', quantity: 7, available: 7 },
+                    
+                    // Biography
+                    { id: '17', isbn: '978-1451648539', title: 'Steve Jobs', author: 'Walter Isaacson', category: 'biography', quantity: 3, available: 3 },
+                    { id: '18', isbn: '978-0141033570', title: 'The Diary of a Young Girl', author: 'Anne Frank', category: 'biography', quantity: 5, available: 5 },
+                    
+                    // History
+                    { id: '19', isbn: '978-0143127747', title: 'Guns, Germs, and Steel', author: 'Jared Diamond', category: 'history', quantity: 3, available: 3 },
+                    
+                    // Philosophy
+                    { id: '20', isbn: '978-0140446366', title: 'Thus Spoke Zarathustra', author: 'Friedrich Nietzsche', category: 'philosophy', quantity: 2, available: 2 },
+                    { id: '21', isbn: '978-0140449244', title: 'The Republic', author: 'Plato', category: 'philosophy', quantity: 4, available: 4 },
+                    
+                    // Business
+                    { id: '22', isbn: '978-0066620992', title: 'Good to Great', author: 'Jim Collins', category: 'business', quantity: 3, available: 3 },
+                    { id: '23', isbn: '978-1591843175', title: 'The Lean Startup', author: 'Eric Ries', category: 'business', quantity: 5, available: 5 },
+                    
+                    // Self-Help
+                    { id: '24', isbn: '978-0743270731', title: 'How to Win Friends and Influence People', author: 'Dale Carnegie', category: 'self-help', quantity: 6, available: 6 },
+                    { id: '25', isbn: '978-1585424331', title: 'The Power of Now', author: 'Eckhart Tolle', category: 'self-help', quantity: 4, available: 4 },
+                    
+                    // Technology (more)
+                    { id: '26', isbn: '978-1491950357', title: 'The Pragmatic Programmer', author: 'David Thomas', category: 'technology', quantity: 5, available: 5 },
+                    { id: '27', isbn: '978-0135957059', title: 'The Mythical Man-Month', author: 'Frederick Brooks', category: 'technology', quantity: 3, available: 3 },
+                    
+                    // Non-Fiction
+                    { id: '28', isbn: '978-0385490818', title: 'The Elegant Universe', author: 'Brian Greene', category: 'non-fiction', quantity: 3, available: 3 },
+                    { id: '29', isbn: '978-0316733005', title: 'Freakonomics', author: 'Steven D. Levitt', category: 'non-fiction', quantity: 4, available: 4 },
+                    { id: '30', isbn: '978-0316017935', title: 'Outliers', author: 'Malcolm Gladwell', category: 'non-fiction', quantity: 5, available: 5 }
+                ];
+                
+                // Merge existing books with new ones, avoiding duplicates
+                const mergedBooks = [...existingBooks];
+                
+                additionalBooks.forEach(newBook => {
+                    if (!mergedBooks.some(book => book.id === newBook.id || book.isbn === newBook.isbn)) {
+                        mergedBooks.push(newBook);
+                    }
+                });
+                
+                localStorage.setItem('books', JSON.stringify(mergedBooks));
+            }
+        }
+
+        // Page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const user = checkAuth();
+            if (user) {
+                document.getElementById('userDisplay').textContent = `Welcome, ${user.name}`;
+                currentUserRole = user.role;
+                
+                // Check permissions
+                if (user.role !== 'admin') {
+                    // Hide add book button for non-admins
+                    const addBtn = document.querySelector('button[onclick="showAddBookModal()"]');
+                    if (addBtn) addBtn.style.display = 'none';
+                }
+                
+                // Initialize more books
+                initializeMoreBooks();
+                
+                loadBooks();
+                
+                document.getElementById('searchBook').addEventListener('input', loadBooks);
+                document.getElementById('categoryFilter').addEventListener('change', loadBooks);
+            }
+            
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                sessionStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+            });
+        });
+    </script>
+</body>
+</html>
